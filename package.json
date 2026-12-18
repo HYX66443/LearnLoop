@@ -1,0 +1,25 @@
+{
+  "name": "learnloop",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:HYX66443/LearnLoop",
+  "homepage": "https://learnloop-study.shortmill64.chatgpt.site/#ask",
+  "type": "module",
+  "description": "A process-oriented Socratic tutoring agent prototype",
+  "scripts": {
+    "demo": "node src/cli.js",
+    "build:web": "node scripts/build-web.js",
+    "start:ask": "node src/ask-local.js",
+    "evaluate": "node src/evaluation.js",
+    "evaluate:hybrid": "node src/evaluation.js --hybrid --summary",
+    "demo:hybrid": "node eval/demo.js --hybrid --local",
+    "check:model": "node src/check-model.js",
+    "start:local": "node src/local.js",
+    "start": "node src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": "^22.13.0 || >=23.4.0"
+  }
+}

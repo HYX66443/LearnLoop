@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LearnLoop · 学习评估</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f4f7f7; color: #19363a; font: 1rem/1.6 Inter, "Microsoft YaHei", sans-serif }
+main { max-width: 68rem; margin: auto; padding: 2rem 1rem 4rem; overflow-wrap: anywhere }
+header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #c9d8d7; padding-bottom: 1rem }
+header strong { color: #175a54; letter-spacing: .04em }
+h1 { margin: 1.6rem 0 .4rem; line-height: 1.25; font-size: clamp(1.5rem, 4vw, 2rem) }
+p { margin: .4rem 0 }
+.muted { color: #58716e }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; margin: 1.3rem 0 }
+.card, .panel { background: white; border: 1px solid #d1dddd; border-radius: .9rem; padding: 1rem }
+.card small { display: block; color: #58716e }
+.card strong { display: block; color: #175a54; font-size: 1.4rem; margin-top: .2rem }
+.layout { display: grid; grid-template-columns: 1fr 1.65fr; gap: 1rem; align-items: start }
+.panel + .panel { margin-top: 1rem }
+.panel h2 { font-size: 1.05rem; margin: 0 0 .8rem }
+.timeline { list-style: none; padding: 0; margin: 0 }
+.timeline li { position: relative; border-left: 2px solid #cce2dc; padding: 0 0 1rem 1rem; margin-left: .3rem }
+.timeline li::before { content: ""; position: absolute; top: .5rem; left: -.36rem; width: .6rem; height: .6rem; border-radius: 50%; background: #288273 }
+.timeline li:last-child { padding-bottom: 0 }
+.event-head { display: flex; justify-content: space-between; gap: .5rem; color: #175a54; font-weight: 650; text-decoration: none }
+.event-head:hover { text-decoration: underline; text-underline-offset: .22em }
+.event-detail { color: #58716e; font-size: .9rem }
+.transcript article { border-top: 1px solid #e1e9e8; padding: .8rem; scroll-margin: 1rem }
+.transcript article:target { background: #eff8f5; box-shadow: inset 3px 0 #288273 }
+.transcript .student { font-weight: 600; color: #175a54 }
+.transcript details { margin-top: .6rem; color: #466260; font-size: .9rem }
+summary { cursor: pointer }
+.transcript small { color: #58716e; font-weight: 650 }
+.transcript p { white-space: pre-wrap; margin: .2rem 0 0 }
+.tag { display: inline-block; background: #e5f1ee; border-radius: 999px; padding: .2rem .55rem; margin: .15rem; font-size: .85rem }
+#back { border: 1px solid #a9c1bd; border-radius: .65rem; background: white; color: #1a514b; padding: .4rem .85rem; text-decoration: none }
+#back:hover { background: #e2f1ed }
+#status { color: #8b4e35 }
+#status:empty { display: none }
+@media (max-width: 700px) { .cards { grid-template-columns: 1fr 1fr } .layout { display: block } .panel { margin-top: 1rem } }
+</style>
+<main>
+  <header><strong>LearnLoop · 教师评估</strong><a id="back" href="/chat">返回对话</a></header>
+  <h1 id="title">学习轨迹评估</h1>
+  <p id="subtitle" class="muted"></p>
+  <p id="status" role="status">正在读取学习记录…</p>
+  <div id="report" hidden>
+  <section class="cards" aria-label="学习指标">
+    <div class="card"><small>当前阶段</small><strong id="phase">—</strong></div>
+    <div class="card"><small>辅导轮数</small><strong id="turns">—</strong></div>
+    <div class="card"><small>提示升级</small><strong id="hints">—</strong></div>
+    <div class="card"><small>反思提交</small><strong id="reflection">—</strong></div>
+  </section>
+  <section class="layout">
+    <div>
+      <section class="panel"><h2>学习者画像</h2>
+        <p>掌握度 <strong id="mastery">—</strong>　自我解释 <strong id="explain">—</strong></p>
+        <small class="muted">根据回答措辞、长度和反思提交情况估算</small>
+        <p>可能的学习难点</p><div id="misconceptions"></div>
+      </section>
+      <section class="panel"><h2>教学过程</h2><ol id="timeline" class="timeline"></ol></section>
+    </div>
+    <section class="panel"><h2>对话回放</h2><div id="transcript" class="transcript"></div></section>
+  </section>
+  </div>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const sessionId = new URL(location.href).searchParams.get("session");
+const phases = { elicit: "引入", probe: "追问", scaffold: "分级提示", verify: "验证", reflect: "反思", complete: "已完成" };
+const fallbacks = {
+  answer_leak: "可能直接代答",
+  invalid_output: "回复格式异常",
+  repeated_question: "重复原题或上轮问题",
+  timeout: "模型超时",
+  authentication: "模型鉴权失败",
+  rate_limit: "请求限流",
+  unavailable: "模型服务不可用"
+};
+const actions = {
+  state_known_and_unknown: "区分已知与未知条件",
+  identify_first_fact: "找出第一个已知条件",
+  name_subproblem: "拆解子问题",
+  write_next_step: "写出下一步表达式",
+  justify_step: "解释这一步的依据",
+  self_explain_and_bound: "总结方法与适用条件",
+  verify_with_example: "用例子验证结论",
+  make_step_verifiable: "明确可验证的步骤"
+};
+
+function addText(parent, tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+
+async function load() {
+  if (!sessionId) {
+    byId("status").textContent = "请先打开对话，再点击「教师评估」。";
+    return;
+  }
+  const reply = await fetch("/sessions/" + encodeURIComponent(sessionId) + "/replay", { cache: "no-store" });
+  if (reply.status === 404) throw new Error("找不到这条学习会话，请返回对话重新开始。");
+  if (!reply.ok) throw new Error("暂时无法读取学习记录，请刷新重试。");
+  const { session, events, metrics } = await reply.json();
+  byId("back").href = "/chat?session=" + encodeURIComponent(session.id);
+  byId("title").textContent = session.topic;
+  byId("subtitle").textContent = session.learnerId + " · " + session.objective;
+  byId("phase").textContent = phases[session.phase] ?? session.phase;
+  byId("reflection").textContent = metrics.reflectionCompleted ? "已提交" : "未提交";
+  byId("turns").textContent = String(metrics.turnCount);
+  byId("hints").textContent = String(metrics.hintEscalations);
+  byId("mastery").textContent = Math.round(metrics.mastery * 100) + "%";
+  byId("explain").textContent = Math.round(metrics.selfExplanationScore * 100) + "%";
+
+  let offset = 0;
+  let previousHint = 0;
+  for (const event of events) {
+    const isReflection = event.type === "session_completed";
+    let label = "第 " + event.turn + " 轮";
+    if (event.type === "session_created") label = "提出问题";
+    if (isReflection) label = "提交反思";
+    const item = document.createElement("li");
+    const head = document.createElement("a");
+    head.className = "event-head";
+    head.href = "#event-" + event.sequence;
+    addText(head, "span", label);
+    addText(head, "span", phases[event.phase] ?? event.phase);
+    item.append(head);
+    if (event.type === "tutor_turn") {
+      const hint = event.hintLevel > previousHint
+        ? "提示升级 " + previousHint + " → " + event.hintLevel
+        : "提示等级 " + event.hintLevel;
+      addText(item, "div", (actions[event.nextAction] ?? "继续引导") + " · " + hint, "event-detail");
+      if (event.retrieval?.fallback) addText(item, "div", "向量检索不可用，已使用关键词检索", "event-detail");
+      if (event.fallbackReason) {
+        addText(item, "div", (fallbacks[event.fallbackReason] ?? "生成失败") + "，已采用规则提示", "event-detail");
+      } else if (event.provider === "openai-compatible" && !event.guardrailTriggered) {
+        const elapsed = Number.isFinite(event.generationMs) ? " · " + (event.generationMs / 1000).toFixed(2) + " 秒" : "";
+        addText(item, "div", (event.model || "模型生成") + elapsed, "event-detail");
+      }
+    }
+    previousHint = event.hintLevel;
+    byId("timeline").append(item);
+
+    const article = document.createElement("article");
+    article.id = "event-" + event.sequence;
+    for (const turn of session.transcript.slice(offset, event.transcriptLength)) {
+      const student = turn.role === "student";
+      const name = student ? (isReflection ? "学习者反思" : "学习者") : "导师";
+      addText(article, "small", name, turn.role);
+      addText(article, "p", turn.content);
+      if (turn.sources?.length) {
+        const details = document.createElement("details");
+        addText(details, "summary", "相关资料（" + turn.sources.length + "）");
+        for (const source of turn.sources) {
+          const position = Number.isInteger(source.chunkIndex) ? " · 片段 " + (source.chunkIndex + 1) : "";
+          const channel = { bm25: "关键词", vector: "语义", both: "关键词与语义" }[source.channel];
+          addText(details, "strong", source.title + position + (channel ? " · " + channel : ""));
+          addText(details, "p", source.snippet);
+        }
+        article.append(details);
+      }
+    }
+    offset = event.transcriptLength;
+    byId("transcript").append(article);
+  }
+
+  const misconceptions = byId("misconceptions");
+  if (session.profile.misconceptions.length) {
+    for (const item of session.profile.misconceptions) addText(misconceptions, "span", item, "tag");
+  } else {
+    addText(misconceptions, "span", "暂无记录", "muted");
+  }
+  byId("status").textContent = "";
+  byId("report").hidden = false;
+}
+load().catch(error => {
+  byId("status").textContent = error instanceof TypeError ? "读取失败，请检查本地服务并刷新页面。" : error.message;
+});
+</script>
+</html>

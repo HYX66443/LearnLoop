@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LearnLoop Web · 源码仓库</title>
+<link rel="stylesheet" href="../web/style.css">
+<link rel="icon" href="../web/loop.svg" type="image/svg+xml">
+<style>
+main{width:min(58rem,92%);margin:2.2rem auto 5rem}section{background:white;border:1px solid var(--border);border-radius:1rem;padding:1.2rem;margin:1.2rem 0}
+p{margin:.7rem 0;color:var(--muted)}details{border-top:1px solid var(--border);margin:0}summary{padding:.82rem .4rem;color:var(--accent);font-size:1rem}
+pre{overflow:auto;max-height:60vh;background:#23223e;color:#f1f2ff;border-radius:.75rem;padding:1rem;font:.9rem/1.7 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+h2{margin-bottom:.65rem}.links{display:flex;flex-wrap:wrap;gap:.5rem}.links a{border:1px solid var(--border)}
+</style>
+<header><div class="bar"><a class="brand" href="../"><img src="../web/loop.svg" width="36" height="36" alt="">LearnLoop</a><nav><a href="../">进入练习室</a></nav></div></header>
+<main>
+<div id="eyebrow">公开只读仓库　/　main　·　RELEASE_HASH</div>
+<h1>LearnLoop Web</h1>
+<p>苏格拉底式学习助手，支持课文阅读、跨学科问答、多轮讨论与 6 个编程练习。进度保存在当前浏览器中。</p>
+<div class="links"><a class="primary" href="./learnloop-web.zip" download>下载源码 ZIP</a><a href="./learnloop-web.bundle" download>下载 Git 仓库</a></div>
+<section><h2>在本地运行</h2>
+<p>下载 Git 仓库文件后，在下载目录用 Git 和 Node.js 22.13 或更高版本执行下面的命令。也可以直接解压 ZIP 文件，进入项目目录后执行最后两行。</p>
+<pre>git clone learnloop-web.bundle learnloop-web
+cd learnloop-web
+node --test
+node serve.js</pre>
+<p>启动后访问 http://127.0.0.1:4173/#ask 。云端对话需确认并登录 Puter，可能产生费用。也可切换到设备上的 Qwen 或基础引导。</p></section>
+<section><h2>浏览文件</h2>SOURCE_ROWS</section>
+</main></html>

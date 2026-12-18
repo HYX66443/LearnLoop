@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二分查找 · LearnLoop 辅导对话</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f4f7f7;color:#19363a;font:1rem/1.65 Inter,"Microsoft YaHei",sans-serif}
+main {max-width:47rem;margin:auto;padding:2rem 1rem}
+header,form,.byline,.controls {display:flex;gap:.75rem;align-items:center}
+header,.controls {justify-content:space-between}
+header {padding-bottom:1rem;border-bottom:1px solid #c9d8d7}
+header strong {color:#175a54;letter-spacing:.03em}
+nav {display:flex;gap:.55rem;align-items:center}
+nav a {color:#175a54;text-underline-offset:.25em;padding:.4rem}
+h1 {font-size:clamp(1.6rem,4vw,2.25rem);margin:1.6rem 0 .2rem;line-height:1.25}
+.goal {margin:0 0 1.25rem;color:#466260}
+#dialogue {background:white;border:1px solid #d1dddd;border-radius:1.2rem;padding:1.2rem;max-height:50vh;overflow:auto}
+.progress {display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin:1rem 0}
+@media(max-width:480px){.progress {grid-template-columns:repeat(2,1fr)} header {font-size:.9rem}}
+.progress div {background:#e8f1ef;border-radius:.65rem;padding:.55rem .65rem}
+.progress small {display:block;color:#57706d;font-size:.75rem}
+.progress strong {font-size:1.05rem;color:#175a54}
+article {width:fit-content;max-width:90%;margin-bottom:1rem}
+article:last-child {margin-bottom:0}
+article.student {margin-left:auto}
+article small {font-weight:650;color:#536969}
+.fallback {color:#925327}
+article p {white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f5f4;padding:.65rem 1rem;border-radius:.75rem;margin:.25rem 0 0}
+.sources {font-size:.78rem;color:#55716d;margin:.3rem .2rem 0}
+.student p {background:#def1eb}
+button,textarea {font:inherit}
+button {border:1px solid #a9c1bd;border-radius:.65rem;background:white;color:#1a514b;padding:.4rem .85rem;cursor:pointer}
+button:hover:enabled {background:#e2f1ed}
+button:disabled {opacity:.55;cursor:default}
+form {display:block;margin-top:1.25rem}
+form[hidden] {display:none}
+label {font-weight:600}
+textarea {display:block;width:100%;resize:vertical;border:1px solid #a8bcb9;border-radius:.75rem;padding:.75rem;margin:.4rem 0 .65rem}
+.send {background:#195c54;color:white;border-color:#195c54}
+.send:hover:enabled {background:#10483f}
+#status {min-height:1.6em;margin:.55rem 0;color:#465f5b;font-size:.9rem}
+</style>
+<main>
+  <header><strong>LearnLoop</strong><nav><a id="review" hidden>教师评估</a><button id="restart" type="button">新对话</button></nav></header>
+  <h1 id="topic">二分查找的循环不变量</h1>
+  <p class="goal" id="goal"></p>
+  <section class="progress" aria-label="学习进度">
+    <div><small>阶段</small><strong id="metric-phase">—</strong></div>
+    <div><small>提示升级</small><strong id="metric-hints">—</strong></div>
+    <div><small>掌握度</small><strong id="metric-mastery">—</strong></div>
+    <div><small>自我解释</small><strong id="metric-explain">—</strong></div>
+  </section>
+  <section id="dialogue" role="log" aria-label="辅导对话"></section>
+  <form id="composer">
+    <label for="message">你的回答</label>
+    <textarea id="message" rows="2" placeholder="写下你的思路，或试用下方的示例回答…" required></textarea>
+    <div class="controls"><button id="example" type="button">试用示例回答</button><button class="send" id="send" type="submit">发送回答</button></div>
+  </form>
+  <p id="status" role="status"></p>
+</main>
+<script type="module">
+const byId = id => document.getElementById(id);
+const dialogue = byId("dialogue");
+const composer = byId("composer");
+const message = byId("message");
+const status = byId("status");
+const metricPhase = byId("metric-phase");
+const metricHints = byId("metric-hints");
+const metricMastery = byId("metric-mastery");
+const metricExplain = byId("metric-explain");
+let session;
+let busy = false;
+
+async function load(path, input) {
+  const reply = await fetch(path, input === undefined ? {cache: "no-store"} : {
+    method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(input)
+  });
+  if (!reply.ok) {
+    if (reply.status === 404) throw new Error("会话已失效，请点「新对话」重新开始。");
+    if (reply.status === 409) throw new Error("会话有更新，请刷新页面查看最新对话。");
+    throw new Error("请求失败，请稍后重试。");
+  }
+  return (await reply.json()).session;
+}
+
+async function refreshMetrics() {
+  if (!session) return;
+  const reply = await fetch("/sessions/" + encodeURIComponent(session.id) + "/metrics", {cache: "no-store"});
+  if (!reply.ok) return;
+  const {metrics} = await reply.json();
+  if (metrics.transcriptLength !== session.transcript.length) {
+    status.textContent = "会话有更新，请刷新页面查看最新进度。";
+    return;
+  }
+  metricHints.textContent = String(metrics.hintEscalations);
+  metricMastery.textContent = Math.round(metrics.mastery * 100) + "%";
+  metricExplain.textContent = Math.round(metrics.selfExplanationScore * 100) + "%";
+}
+
+function render() {
+  const phases = { elicit: "引入", probe: "追问", scaffold: "分级提示", verify: "验证", reflect: "反思", complete: "已完成" };
+  metricPhase.textContent = phases[session.phase] ?? session.phase;
+  byId("topic").textContent = session.topic;
+  document.title = session.topic + " · LearnLoop 辅导对话";
+  byId("goal").textContent = "学习目标 · " + session.objective;
+  byId("review").href = "/review?session=" + encodeURIComponent(session.id);
+  byId("review").hidden = false;
+  const messages = session.transcript.map(turn => {
+    const row = document.createElement("article");
+    row.className = turn.role;
+    const role = document.createElement("small");
+    role.textContent = turn.role === "student" ? "学习者" : "导师";
+    if (turn.fallbackReason) {
+      role.textContent = "导师 · 已切换为规则提示";
+      role.className = "fallback";
+    } else if (turn.provider === "openai-compatible") {
+      role.textContent = "导师 · 模型生成";
+    } else if (turn.provider === "rule-based") {
+      role.textContent = "导师 · 规则提示";
+    }
+    const content = document.createElement("p");
+    content.textContent = turn.content;
+    row.append(role, content);
+    if (turn.role === "assistant" && turn.sources?.length) {
+      const sources = document.createElement("div");
+      sources.className = "sources";
+      sources.textContent = "参考资料：" + turn.sources.map(source => source.title).join("、");
+      row.append(sources);
+    }
+    return row;
+  });
+  dialogue.replaceChildren(...messages);
+  dialogue.scrollTop = dialogue.scrollHeight;
+  composer.hidden = session.status === "completed";
+  if (composer.hidden) status.textContent = "本轮对话已结束。";
+}
+
+async function update(operation, pending = "正在获取导师回复…") {
+  if (busy) return;
+  busy = true;
+  for (const control of document.querySelectorAll("button, textarea")) control.disabled = true;
+  status.textContent = pending;
+  try {
+    session = await operation();
+    message.value = "";
+    status.textContent = "";
+    render();
+    const url = new URL(location.href);
+    if (url.searchParams.get("session") !== session.id) {
+      url.searchParams.set("session", session.id);
+      history.replaceState(null, "", url);
+    }
+    await refreshMetrics();
+  } catch (error) {
+    status.textContent = error instanceof TypeError ? "连接中断，请确认本地服务正在运行。" : error.message;
+  } finally {
+    busy = false;
+    byId("restart").disabled = false;
+    for (const control of composer.elements) control.disabled = !session;
+  }
+}
+
+function start() {
+  return update(() => load("/sessions", {
+    learnerId: "local-demo", topic: "二分查找的循环不变量",
+    objective: "解释搜索区间更新时保留目标的条件",
+    problem: "有序数组 [2, 5, 8, 12, 16] 的中间值是 8。查找 12 时，凭什么可以排除左半边？"
+  }));
+}
+function submitAnswer() {
+  const answer = message.value.trim();
+  if (!answer || !session || busy) return;
+  const reflecting = session.phase === "reflect";
+  if (reflecting && answer.length < 10) {
+    status.textContent = "请用至少 10 个字总结你的理由。";
+    return;
+  }
+  const action = reflecting ? "reflection" : "turns";
+  return update(() => load("/sessions/" + session.id + "/" + action,
+    reflecting ? {explanation: answer} : {message: answer}));
+}
+composer.addEventListener("submit", event => {event.preventDefault(); submitAnswer();});
+byId("restart").addEventListener("click", start);
+byId("example").addEventListener("click", () => {
+  if (!session || busy) return;
+  if (session.phase === "reflect") message.value = "只有当数组有序时，才能根据中间值排除一侧。如果目标存在，更新后的区间仍要包含它。";
+  else if (session.turnCount === 0) message.value = "我不知道怎么开始。";
+  else if (session.turnCount === 1) message.value = "我觉得应该先比较 8 和 12。";
+  else message.value = "结论是左边的数都不大于 8，所以 12 只可能在右边。";
+  submitAnswer();
+});
+const savedSession = new URL(location.href).searchParams.get("session");
+if (savedSession) {
+  update(() => load("/sessions/" + encodeURIComponent(savedSession) + "/replay"), "正在读取对话记录…");
+} else {
+  start();
+}
+</script>
+</html>

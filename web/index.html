@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>LearnLoop · 苏格拉底式学习助手</title>
+  <link rel="stylesheet" href="./web/style.css">
+  <link rel="icon" href="./web/loop.svg" type="image/svg+xml">
+</head>
+<body>
+  <header><div class="bar">
+    <a href="./" class="brand"><img src="./web/loop.svg" alt="" width="36" height="36">LearnLoop</a>
+    <span class="subtitle">苏格拉底式学习助手</span>
+    <nav><button id="history" data-icon="history">学习记录</button><a href="./repo/" id="repo" data-icon="code">项目仓库</a></nav>
+  </div></header>
+  <div class="layout">
+    <aside>
+      <button id="free" data-icon="ask">自由提问</button>
+      <div class="side-head"><h2>练习主题</h2><span id="count"></span></div>
+      <div id="meter"></div>
+      <div id="topics" aria-label="练习主题"></div>
+      <div class="memo"><div class="memo-title" data-icon="book">复习建议</div><p id="suggestion"></p><button id="suggest"></button></div>
+    </aside>
+    <main>
+      <section id="freeSpace" hidden>
+        <div class="intro">
+          <div><div class="ask-label" id="askLabel">自由提问</div><h1 id="askTitle">你想弄懂什么？</h1></div>
+          <button id="newThread" data-icon="plus">新问题</button>
+        </div>
+        <div id="welcome" class="board">
+          <div class="invite">
+            <h2>从你的问题开始</h2>
+            <p>贴一段课文，聊聊你对某句话的理解。也可以问科学、数学、编程，或任何你想弄懂的事。</p>
+          </div>
+          <svg viewBox="0 0 172 126" aria-hidden="true">
+            <path d="M16 105C17 75 77 89 89 61S146 77 156 29" fill="none" stroke="#dbdaff" stroke-dasharray="5 5" stroke-width="2"/>
+            <g transform="rotate(-11 60 49)"><rect x="16" y="16" width="86" height="68" rx="19" fill="#d4f9a5"/><path d="M42 75 28 96 61 79" fill="#d4f9a5"/><text x="60" y="67" font-size="54" font-weight="700" fill="#4739ae" text-anchor="middle">?</text></g>
+            <g transform="rotate(9 116 79)"><rect x="86" y="55" width="69" height="51" rx="15" fill="white"/><path d="M134 98 147 117 116 99" fill="white"/><path d="M103 75h35m-35 12h20" stroke="#6958e9" stroke-width="5" stroke-linecap="round"/></g>
+          </svg>
+        </div>
+        <div id="modelBar"><span role="status" id="modelState"></span><button id="enableAI">切换方式</button></div>
+        <div id="discussion" role="log" aria-live="polite" aria-label="自由对话"></div>
+        <div id="askActions"></div>
+        <form id="askForm">
+          <label class="visually-hidden" for="question">问题或补充内容</label>
+          <textarea rows="4" id="question" maxlength="6000" placeholder="写下问题，或直接粘贴原文…"></textarea>
+          <details id="materials"><summary>附上课文、笔记或代码（选填）</summary>
+            <textarea rows="5" aria-label="参考材料" id="notes" maxlength="12000" placeholder="粘贴参考材料，本次讨论可以继续引用。最多 12000 字。"></textarea>
+            <label class="fileInput">导入文本文件 <input type="file" accept=".txt,.md,text/plain,text/markdown" id="noteFile"></label>
+          </details>
+          <div class="controls"><span id="askShortcut">Enter 发送 · Shift + Enter 换行</span><button class="primary" type="submit" id="askSend">开始讨论</button></div>
+        </form>
+        <div id="askStatus" role="status"></div>
+        <section id="examples"><h2>试试这些问法</h2><div id="exampleList"></div></section>
+        <section id="recent"></section>
+        <footer id="privacy"></footer>
+      </section>
+      <section id="practice">
+      <div class="intro">
+        <div><div id="eyebrow"></div><h1 id="title"></h1></div>
+        <button data-icon="reset" id="restart">重新练习</button>
+      </div>
+      <div class="board">
+        <p id="problem"></p>
+        <div id="diagram" aria-label="题目示意图"></div>
+        <div id="caption"></div>
+      </div>
+      <div class="steps" aria-label="学习步骤"></div>
+      <div id="chat" role="log" aria-label="练习对话" aria-live="polite"></div>
+      <div id="answers"></div>
+      <form id="practiceForm">
+        <label for="reply" class="visually-hidden">你的回答</label>
+        <textarea rows="2" maxlength="500" id="reply" placeholder="写下你的想法，也可以直接选择上面的答案…"></textarea>
+        <div class="controls">
+          <button type="button" data-icon="bulb" id="hint">给我提示</button>
+          <span id="shortcut">Enter 发送</span>
+          <button type="submit" id="send" class="primary">发送</button>
+        </div>
+      </form>
+      <div role="status" id="status"></div>
+      <footer>浏览器练习版 · 规则引导与讲义检索 · 记录仅保存在当前浏览器</footer>
+      </section>
+      <div role="status" id="storageWarning"></div>
+    </main>
+  </div>
+  <dialog id="panel">
+    <div class="panel-head"><h2 id="panelTitle"></h2><button id="close" aria-label="关闭" data-icon="close"></button></div>
+    <div id="details"></div>
+  </dialog>
+  <noscript>请启用 JavaScript 以开始练习。</noscript>
+  <script type="module" src="./web/ui.js"></script>
+</body>
+</html>
